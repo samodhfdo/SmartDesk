@@ -3,6 +3,8 @@ package com.smartdesk.auth;
 
 import com.smartdesk.auth.dto.RegisterRequest;
 import com.smartdesk.auth.dto.RegisterResponse;
+import com.smartdesk.auth.dto.LoginRequest;
+import com.smartdesk.auth.dto.LoginResponse;
 
 import jakarta.validation.Valid;
 
@@ -25,5 +27,12 @@ public class AuthController {
             @Valid @RequestBody RegisterRequest request) {
 
         return authService.register(request);
+    }
+
+    @PostMapping("/login")
+    public LoginResponse login(
+            @Valid @RequestBody LoginRequest request) {
+
+        return authService.login(request);
     }
 }

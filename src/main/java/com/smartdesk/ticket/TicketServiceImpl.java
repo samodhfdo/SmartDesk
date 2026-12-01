@@ -24,6 +24,8 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.domain.Specification;
 
+import com.smartdesk.security.CurrentUserService;
+
 @Service
 @Transactional
 public class TicketServiceImpl implements TicketService {
@@ -31,33 +33,36 @@ public class TicketServiceImpl implements TicketService {
     private final TicketRepository ticketRepository;
     private final CategoryRepository categoryRepository;
     private final UserRepository userRepository;
+    private final CurrentUserService currentUserService;
 
     // Constructor Dependency Injection
+
     public TicketServiceImpl(
             TicketRepository ticketRepository,
             CategoryRepository categoryRepository,
-            UserRepository userRepository) {
+            UserRepository userRepository,
+            CurrentUserService currentUserService) {
 
         this.ticketRepository = ticketRepository;
         this.categoryRepository = categoryRepository;
         this.userRepository = userRepository;
+        this.currentUserService = currentUserService;
     }
 
+
     // CREATE A NEW TICKET
+
     @Override
     public TicketResponse create(CreateTicketRequest request) {
 
         Category category = categoryRepository
                 .findById(request.categoryId())
-                .orElseThrow(() -> new ResourceNotFoundException(
-                        "Category not found: " + request.categoryId()
-                ));
+                .orElseThrow(() ->
+                        new ResourceNotFoundException(
+                                "Category not found: " + request.categoryId()
+                        ));
 
-        User reporter = userRepository
-                .findById(request.reporterId())
-                .orElseThrow(() -> new ResourceNotFoundException(
-                        "Reporter not found: " + request.reporterId()
-                ));
+        User reporter = currentUserService.getCurrentUser();
 
         Ticket ticket = new Ticket(
                 request.title().trim(),
@@ -71,6 +76,7 @@ public class TicketServiceImpl implements TicketService {
 
         return TicketResponse.from(savedTicket);
     }
+
 
     // GET ALL TICKETS
     @Override

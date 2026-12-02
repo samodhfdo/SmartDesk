@@ -2,6 +2,9 @@
 package com.smartdesk.ticket;
 
 import org.springframework.data.jpa.domain.Specification;
+import com.smartdesk.user.User;
+import org.springframework.data.jpa.domain.Specification;
+import jakarta.persistence.criteria.JoinType;
 
 public class TicketSpecification {
 
@@ -34,4 +37,35 @@ public class TicketSpecification {
                         "%" + keyword.toLowerCase().trim() + "%"
                 );
     }
+
+    public static Specification<Ticket> visibleTo(User user) {
+
+        return (root, query, cb) -> {
+
+            return switch (user.getRole()) {
+
+                case ADMIN -> cb.conjunction();
+
+                case EMPLOYEE -> cb.equal(
+                        root.get("reporter").get("id"),
+                        user.getId()
+                );
+
+                case ENGINEER -> cb.or(
+
+                        cb.equal(
+                                root.get("reporter").get("id"),
+                                user.getId()
+                        ),
+
+                        cb.equal(
+                                root.join("assignee", JoinType.LEFT)
+                                        .get("id"),
+                                user.getId()
+                        )
+                );
+            };
+        };
+    }
+
 }

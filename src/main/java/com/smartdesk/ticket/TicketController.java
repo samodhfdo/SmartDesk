@@ -38,7 +38,7 @@ public class TicketController {
 
     // Get tickets - temporarily restricted to admin
     @GetMapping
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("hasAnyRole('EMPLOYEE', 'ENGINEER', 'ADMIN')")
     public List<TicketResponse> findAll() {
 
         return ticketService.findAll();
@@ -46,7 +46,7 @@ public class TicketController {
 
     // Get ticket by ID - temporarily restricted to admin
     @GetMapping("/{id}")
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("hasAnyRole('EMPLOYEE', 'ENGINEER', 'ADMIN')")
     public TicketResponse findById(@PathVariable Long id) {
 
         return ticketService.findById(id);
@@ -84,7 +84,7 @@ public class TicketController {
 
     // Search and filter tickets
     @GetMapping("/search")
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("hasAnyRole('EMPLOYEE', 'ENGINEER', 'ADMIN')")
     public Page<TicketResponse> searchTickets(
             @RequestParam(required = false) TicketStatus status,
             @RequestParam(required = false) TicketPriority priority,

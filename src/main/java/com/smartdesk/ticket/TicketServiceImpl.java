@@ -26,6 +26,11 @@ import org.springframework.data.jpa.domain.Specification;
 
 import com.smartdesk.security.CurrentUserService;
 
+import java.util.List;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.domain.Specification;
+
 @Service
 @Transactional
 public class TicketServiceImpl implements TicketService {
@@ -34,6 +39,7 @@ public class TicketServiceImpl implements TicketService {
     private final CategoryRepository categoryRepository;
     private final UserRepository userRepository;
     private final CurrentUserService currentUserService;
+    private final TicketAccessService ticketAccessService;
 
     // Constructor Dependency Injection
 
@@ -41,14 +47,15 @@ public class TicketServiceImpl implements TicketService {
             TicketRepository ticketRepository,
             CategoryRepository categoryRepository,
             UserRepository userRepository,
-            CurrentUserService currentUserService) {
+            CurrentUserService currentUserService,
+            TicketAccessService ticketAccessService) {
 
         this.ticketRepository = ticketRepository;
         this.categoryRepository = categoryRepository;
         this.userRepository = userRepository;
         this.currentUserService = currentUserService;
+        this.ticketAccessService = ticketAccessService;
     }
-
 
     // CREATE A NEW TICKET
 
@@ -83,7 +90,12 @@ public class TicketServiceImpl implements TicketService {
     @Transactional(readOnly = true)
     public List<TicketResponse> findAll() {
 
-        return ticketRepository.findAll()
+        User currentUser = currentUserService.getCurrentUser();
+
+        Specification<Ticket> specification =
+                TicketSpecification.visibleTo(currentUser);
+
+        return ticketRepository.findAll(specification)
                 .stream()
                 .map(TicketResponse::from)
                 .toList();
@@ -94,10 +106,18 @@ public class TicketServiceImpl implements TicketService {
     @Transactional(readOnly = true)
     public TicketResponse findById(Long id) {
 
+        User currentUser = currentUserService.getCurrentUser();
+
         Ticket ticket = getTicketOrThrow(id);
+
+        ticketAccessService.validateViewAccess(
+                ticket,
+                currentUser
+        );
 
         return TicketResponse.from(ticket);
     }
+
 
     // UPDATE TICKET STATUS
     @Override
@@ -154,6 +174,7 @@ public class TicketServiceImpl implements TicketService {
     }
 
 
+
     @Override
     @Transactional(readOnly = true)
     public Page<TicketResponse> searchTickets(
@@ -162,13 +183,22 @@ public class TicketServiceImpl implements TicketService {
             String keyword,
             Pageable pageable) {
 
+        User currentUser = currentUserService.getCurrentUser();
+
         Specification<Ticket> specification =
-                TicketSpecification.hasStatus(status)
+                TicketSpecification.visibleTo(currentUser)
+
+                        .and(TicketSpecification.hasStatus(status))
+
                         .and(TicketSpecification.hasPriority(priority))
+
                         .and(TicketSpecification.titleContains(keyword));
 
         Page<Ticket> tickets =
-                ticketRepository.findAll(specification, pageable);
+                ticketRepository.findAll(
+                        specification,
+                        pageable
+                );
 
         return tickets.map(TicketResponse::from);
     }

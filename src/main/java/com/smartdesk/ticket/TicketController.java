@@ -54,7 +54,7 @@ public class TicketController {
 
     // Update ticket status
     @PatchMapping("/{id}/status")
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("hasAnyRole('ENGINEER', 'ADMIN')")
     public TicketResponse updateStatus(
             @PathVariable Long id,
             @Valid @RequestBody UpdateTicketStatusRequest request) {
@@ -64,7 +64,7 @@ public class TicketController {
 
     // Update ticket details
     @PutMapping("/{id}")
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("hasAnyRole('EMPLOYEE', 'ENGINEER', 'ADMIN')")
     public TicketResponse updateTicket(
             @PathVariable Long id,
             @Valid @RequestBody UpdateTicketRequest request) {

@@ -31,6 +31,9 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.domain.Specification;
 
+import com.smartdesk.user.UserRole;
+import org.springframework.security.access.AccessDeniedException;
+
 @Service
 @Transactional
 public class TicketServiceImpl implements TicketService {
@@ -122,25 +125,38 @@ public class TicketServiceImpl implements TicketService {
     // UPDATE TICKET STATUS
     @Override
     public TicketResponse updateStatus(
-            Long id,
-            UpdateTicketStatusRequest request) {
+            Long id, UpdateTicketStatusRequest request) {
+
+        User currentUser = currentUserService.getCurrentUser();
 
         Ticket ticket = getTicketOrThrow(id);
 
+        ticketAccessService.validateStatusUpdateAccess(
+                ticket,
+                currentUser
+        );
+
         ticket.updateStatus(request.status());
 
-        Ticket savedTicket = ticketRepository.save(ticket);
+        Ticket updatedTicket = ticketRepository.save(ticket);
 
-        return TicketResponse.from(savedTicket);
+        return TicketResponse.from(updatedTicket);
     }
+
 
     // UPDATE TICKET DETAILS
     @Override
     public TicketResponse updateTicket(
-            Long id,
-            UpdateTicketRequest request) {
+            Long id, UpdateTicketRequest request) {
+
+        User currentUser = currentUserService.getCurrentUser();
 
         Ticket ticket = getTicketOrThrow(id);
+
+        ticketAccessService.validateEditAccess(
+                ticket,
+                currentUser
+        );
 
         ticket.updateDetails(
                 request.title().trim(),
@@ -153,18 +169,30 @@ public class TicketServiceImpl implements TicketService {
         return TicketResponse.from(updatedTicket);
     }
 
+
     @Override
     public TicketResponse assignTicket(
-            Long id,
-            AssignTicketRequest request) {
+            Long id, AssignTicketRequest request) {
+
+        User currentUser = currentUserService.getCurrentUser();
+
+        ticketAccessService.validateAssignmentAccess(currentUser);
 
         Ticket ticket = getTicketOrThrow(id);
 
         User assignee = userRepository
                 .findById(request.assigneeId())
-                .orElseThrow(() -> new ResourceNotFoundException(
-                        "User not found: " + request.assigneeId()
-                ));
+                .orElseThrow(() ->
+                        new ResourceNotFoundException(
+                                "User not found: " + request.assigneeId()
+                        ));
+
+        if (assignee.getRole() != UserRole.ENGINEER) {
+
+            throw new IllegalArgumentException(
+                    "Tickets can only be assigned to engineers"
+            );
+        }
 
         ticket.assignTo(assignee);
 
@@ -172,8 +200,6 @@ public class TicketServiceImpl implements TicketService {
 
         return TicketResponse.from(updatedTicket);
     }
-
-
 
     @Override
     @Transactional(readOnly = true)

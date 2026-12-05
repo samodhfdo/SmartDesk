@@ -66,4 +66,16 @@ public class User {
     public UserRole getRole() {
         return role;
     }
+
+    public void updateRole(UserRole role) {
+
+        if (role == null) {
+            throw new IllegalArgumentException(
+                    "User role cannot be null"
+            );
+        }
+
+        this.role = role;
+    }
+
 }

@@ -7,4 +7,5 @@ import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 public interface TicketRepository
         extends JpaRepository<Ticket, Long>,
         JpaSpecificationExecutor<Ticket> {
+    boolean existsByAssignee_Id(Long assigneeId);
 }
